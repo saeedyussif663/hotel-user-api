@@ -96,6 +96,22 @@ export class AuthService {
     return { message: 'Account verified successfully' };
   }
 
+  async resendOtp(email: string) {
+    const user = await this.userRepository.findOneBy({ email });
+    if (!user) {
+      return { message: 'If that email exists, a new code has been sent.' };
+    }
+
+    if (user.isActive) {
+      throw new BadRequestException('Account is already verified');
+    }
+
+    const code = await this.generateOtp(user);
+    void this.mailService.sendWelcomeEmail(user, code);
+
+    return { message: 'A new verification code has been sent to your email.' };
+  }
+
   async forgotPassword(dto: ForgotPasswordDto) {
     const user = await this.userRepository.findOneBy({ email: dto.email });
     if (!user) {
@@ -175,6 +191,12 @@ export class AuthService {
       generatedCodeAt: _codeAt,
       ...safeUser
     } = user;
-    return { user: safeUser, accessToken: this.generateToken(user) };
+    const accessToken = this.generateToken(user);
+    const payload: { exp: number } = this.jwtService.decode(accessToken);
+    return {
+      user: safeUser,
+      accessToken,
+      expires_at: new Date(payload.exp * 1000).toISOString(),
+    };
   }
 }

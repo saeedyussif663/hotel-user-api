@@ -25,6 +25,11 @@ export class AuthController {
     return this.authService.verifyOtp(dto);
   }
 
+  @Post('resend-otp')
+  resendOtp(@Body() dto: ForgotPasswordDto) {
+    return this.authService.resendOtp(dto.email);
+  }
+
   @Post('forgot-password')
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authService.forgotPassword(dto);
